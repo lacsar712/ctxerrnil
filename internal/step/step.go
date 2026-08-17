@@ -5,9 +5,17 @@ import (
 	"time"
 )
 
-// Do sleeps then always returns nil.
+// Do sleeps briefly while honoring context cancellation. When ctx is
+// already cancelled or gets cancelled during the step, it returns ctx.Err()
+// instead of reporting success.
 func Do(ctx context.Context) error {
-	time.Sleep(50 * time.Millisecond)
-	_ = ctx.Err()
-	return nil
+	timer := time.NewTimer(50 * time.Millisecond)
+	defer timer.Stop()
+
+	select {
+	case <-timer.C:
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+	return ctx.Err()
 }
