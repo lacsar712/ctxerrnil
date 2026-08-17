@@ -5,9 +5,14 @@ import (
 	"time"
 )
 
-// Do sleeps then always returns nil.
+// Do sleeps unless canceled.
 func Do(ctx context.Context) error {
-	time.Sleep(50 * time.Millisecond)
-	_ = ctx.Err()
-	return nil
+	t := time.NewTimer(50 * time.Millisecond)
+	defer t.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-t.C:
+		return nil
+	}
 }
